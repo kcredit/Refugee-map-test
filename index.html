@@ -406,6 +406,7 @@
     }
 
     .popup-val { flex: 1; }
+    .popup-val a.about-more { font-weight: 600; white-space: nowrap; }
 
     .popup-val a {
       color: var(--accent);
@@ -847,7 +848,7 @@ function parseCSV(text) {
             var keywords = colKeywords >= 0 ? (values[colKeywords] || '').replace(/[\r\n]+/g, ', ').replace(/,\s*,/g, ',').replace(/^,|,$/g, '').trim() : '';
             data.push({
               name:        name,
-              description: colDesc    >= 0 ? (values[colDesc]    || '').substring(0, 500) : '',
+              description: colDesc    >= 0 ? (values[colDesc]    || '') : '',
               keywords:    keywords,
               address:     colAddr    >= 0 ? values[colAddr]    || '' : '',
               eircode:     colEircode >= 0 ? values[colEircode] || '' : '',
@@ -1018,7 +1019,7 @@ function makePopup(s) {
     '<div class="popup-body"><div class="popup-details">';
 
   if (description) {
-    html += '<div class="popup-row"><span class="popup-label">About</span><span class="popup-val">' + description.substring(0, 250) + (description.length > 250 ? '...' : '') + '</span></div>';
+    html += '<div class="popup-row"><span class="popup-label">About</span><span class="popup-val">' + buildAboutHtml(s.description) + '</span></div>';
   }
   if (!isBlank(s.dropIn)) {
     html += '<div class="popup-row"><span class="popup-label">Drop-in</span><span class="popup-val">' + escapeHtml(s.dropIn) + '</span></div>';
@@ -1056,6 +1057,31 @@ function makePopup(s) {
   html += '</div></div>';
   return html;
 }
+
+// "About" text: show the first ~250 characters, with a More/Less toggle for the rest
+var ABOUT_PREVIEW_CHARS = 250;
+function buildAboutHtml(raw) {
+  raw = (raw || '').trim();
+  if (raw.length <= ABOUT_PREVIEW_CHARS) return escapeHtml(raw);
+  // Break at the last space before the limit so words aren't split
+  var cut = raw.lastIndexOf(' ', ABOUT_PREVIEW_CHARS);
+  if (cut < ABOUT_PREVIEW_CHARS * 0.6) cut = ABOUT_PREVIEW_CHARS;
+  return escapeHtml(raw.substring(0, cut)) +
+    '<span class="about-ellipsis">&hellip; </span>' +
+    '<span class="about-rest" style="display:none">' + escapeHtml(raw.substring(cut)) + ' </span>' +
+    '<a href="#" class="about-more" onclick="toggleAbout(this, event)">More</a>';
+}
+function toggleAbout(link, e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  var parent = link.parentNode;
+  var rest = parent.querySelector('.about-rest');
+  var dots = parent.querySelector('.about-ellipsis');
+  var open = rest.style.display !== 'none';
+  rest.style.display = open ? 'none' : 'inline';
+  dots.style.display = open ? 'inline' : 'none';
+  link.textContent = open ? 'More' : 'Less';
+}
+window.toggleAbout = toggleAbout;
 
 function togglePopupDetails(btn) {
   var popupBody = btn.nextElementSibling;
