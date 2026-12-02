@@ -1255,6 +1255,14 @@ function renderList(query) {
   var filtered   = [];
   var visibleOnMap = 0;
 
+  // If the search is exactly a county name (e.g. "meath"), match on the County column only
+  var isCountySearch = false;
+  if (q) {
+    for (var c = 0; c < SERVICES.length; c++) {
+      if ((SERVICES[c].county || '').toLowerCase().trim() === q) { isCountySearch = true; break; }
+    }
+  }
+
   for (var i = 0; i < SERVICES.length; i++) {
     var s = SERVICES[i];
     var support = (s.support || '').trim();
@@ -1272,14 +1280,19 @@ function renderList(query) {
     var isOnline = s.online && s.online.toLowerCase() === 'yes';
     var matchOnline = !onlyOnline || isOnline;
 
-    var matchSearch = !q ||
+    // Online-only and "different symbol" entries show their county, not their (head office) address,
+    // so their address is left out of the search
+    var searchAddr = !(isOnline || (s.diffSymbol && s.diffSymbol.trim().toLowerCase() === 'yes'));
+
+    var matchSearch = !q || (isCountySearch ?
+      (s.county || '').toLowerCase().trim() === q : (
       (s.name        || '').toLowerCase().indexOf(q) !== -1 ||
       (s.county      || '').toLowerCase().indexOf(q) !== -1 ||
-      (s.address     || '').toLowerCase().indexOf(q) !== -1 ||
+      (searchAddr && (s.address || '').toLowerCase().indexOf(q) !== -1) ||
       (s.categories  || '').toLowerCase().indexOf(q) !== -1 ||
       (s.description || '').toLowerCase().indexOf(q) !== -1 ||
       (s.keywords    || '').toLowerCase().indexOf(q) !== -1 ||
-      support.toLowerCase().indexOf(q) !== -1;
+      support.toLowerCase().indexOf(q) !== -1));
 
     var passesBaseFilters = matchCat && matchSearch && matchOnline;
 
@@ -1338,7 +1351,10 @@ function renderList(query) {
     (function(service, index, element) {
       element.addEventListener('click', function() {
         if (isMobile) {
-          document.getElementById('sidebar').classList.remove('open');
+          var sb = document.getElementById('sidebar');
+          sb.classList.remove('open');
+          sb.style.webkitTransform = 'translateY(-100%)';
+          sb.style.transform       = 'translateY(-100%)';
           document.getElementById('mobile-toggle').textContent = 'View List';
         }
         map.flyTo([service.lat, service.lng], 14, { duration: 0.8 });
